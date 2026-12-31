@@ -1,102 +1,63 @@
 # ROB RUN — Traduzione Italiana
 
-Ciao! Questo progetto nasce per giocare a **ROB RUN** (Steam) completamente in **italiano**, visto che al momento il gioco supporta ufficialmente solo 6 lingue (inglese, francese, tedesco, portoghese, russo e spagnolo).
+Traduzione non ufficiale in italiano per **ROB RUN** (versione `0.7.5.4095`, tutte le 5.278 stringhe di gioco).
 
-A differenza dei traduttori a schermo basati su OCR, questa traduzione sostituisce direttamente il pacchetto lingua interno del gioco: **nessun ritardo, nessun testo sovrapposto male e supporto completo a schermo intero**, con tutte le **5.278 righe** della versione `0.7.5.4095` tradotte in italiano.
+Dato che gli sviluppatori non hanno ancora aggiunto l'italiano e i traduttori OCR a schermo scattano o sovrappongono male i testi, questa patch sostituisce direttamente il file della lingua inglese del gioco. Il risultato è identico a una traduzione nativa: zero ritardi, font originali e funziona a schermo intero.
 
----
+## Installazione
 
-## Come si installa (30 secondi)
+1. Scarica **`ROBRUN-IT-Installer.exe`** dalle [Releases](../../releases/latest).
+2. Chiudi **ROB RUN** se è aperto.
+3. Avvia l'installer (se Windows blocca l'eseguibile perché non è firmato: *Ulteriori informazioni* → *Esegui comunque*) e premi **Invio**.
+4. Apri il gioco da Steam lasciando la lingua su **English** — la patch sostituisce proprio quella tabella.
 
-Non devi scaricare Python né estrarre archivi complicati: l'installer in Rust contiene già tutto al suo interno.
+Per tornare all'inglese ti basta riaprire `ROBRUN-IT-Installer.exe` e scegliere l'opzione **2**, oppure fare *Verifica integrità dei file di gioco* da Steam.
 
-1. Scarica **`ROBRUN-IT-Installer.exe`** dalla pagina delle **[Releases](../../releases/latest)**.
-2. **Chiudi completamente ROB RUN** (se è aperto).
-3. Avvia **`ROBRUN-IT-Installer.exe`**.
-   - Se Windows mostra l'avviso *SmartScreen*, clicca su **Ulteriori informazioni** → **Esegui comunque** (è un eseguibile compilato da questo repository, senza firma digitale a pagamento).
-4. Premi **1** (oppure semplicemente **Invio**) per installare.
-5. Apri il gioco da Steam e **lascia la lingua del gioco impostata su English** (la patch sostituisce la tabella inglese con quella italiana).
+## Come funziona
 
-### Come tornare all'inglese (Disinstallazione)
-
-Hai due modi semplicissimi:
-- Avvia di nuovo **`ROBRUN-IT-Installer.exe`** e scegli **`2`** (*Disinstalla e ripristina Inglese originale*): rimette a posto i backup `.original_bak` creati automaticamente.
-- Oppure su Steam: tasto destro su **ROB RUN** → **Proprietà** → **File installati** → **Verifica integrità dei file di gioco**.
-
----
-
-## Come funziona sotto il cofano
-
-ROB RUN è sviluppato in Unity e gestisce tutti i testi dell'interfaccia tramite **Unity Localization** dentro un unico file Addressables:
+ROB RUN usa Unity Localization e tiene tutti i testi dell'interfaccia dentro un solo file:
 
 ```text
 ROB RUN_Data\StreamingAssets\aa\StandaloneWindows64\
     localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle
 ```
 
-Ecco cosa fa questo progetto, passo dopo passo:
+Invece di toccare eseguibili o DLL, gli script in `tools/` leggono la tabella binaria `StaticStrings_en-US`, sostituiscono i testi mantenendo intatti tag e variabili (`<color=...>`, `{0}`, ecc.) e ricompattano il file.
 
-1. **Estrazione e modifica dei testi (`extract.py` / `build.py`):**  
-   Invece di toccare file eseguibili o DLL (come `GameAssembly.dll`), leggiamo la tabella binaria `StaticStrings_en-US` dentro il file `.bundle` e sostituiamo solo le stringhe `m_Localized`, mantenendo intatti tutti i tag di formattazione (`<color=...>`, `<uppercase>`) e i segnaposto dinamici (`{0}`, `{1:choose(...)}`).
-2. **Gestione del controllo CRC (`catalog.bin`):**  
-   Nelle build recenti di ROB RUN (Unity `6000.3.29f1`), Unity controlla il CRC e la dimensione esatta del bundle in `StreamingAssets\aa\catalog.bin`. Se il file cambia, il gioco rifiuta di caricarlo all'avvio. L'installer fa una copia di sicurezza di `catalog.bin` (`catalog.bin.original_bak`) e aggiorna quella singola voce disabilitando il controllo CRC per il file della lingua.
-3. **Installer autonomo in Rust (`installer-rs/`):**  
-   Il file `.bundle` tradotto viene incorporato direttamente nell'eseguibile (`include_bytes!`). L'installer trova automaticamente la cartella di Steam leggendo il registro di Windows e `libraryfolders.vdf`, crea i backup originali e applica la traduzione.
+Sulle build recenti (Unity `6000.3.29f1`) il gioco controlla anche il CRC del bundle dentro `StreamingAssets\aa\catalog.bin` e crasha all'avvio se il file è stato modificato. L'installer in Rust (`installer-rs/`) fa automaticamente una copia `.original_bak` di entrambi i file e azzera quel controllo in `catalog.bin`, così il gioco parte senza errori.
 
----
+Il `.bundle` tradotto è già compilato dentro `ROBRUN-IT-Installer.exe`, quindi per installarlo non serve Python né altro.
 
-## Struttura del progetto
+## Aggiornare o modificare le traduzioni
 
-```text
-ROBRUN-IT/
-├── installer-rs/          Codice sorgente dell'installer in Rust
-│   ├── Cargo.toml
-│   └── src/main.rs
-├── installer/             Script PowerShell / .bat alternativi
-├── patch/                 Il file .bundle già tradotto in italiano
-├── strings/
-│   ├── strings_en.json    Le 5.278 stringhe originali estratte dal gioco
-│   └── strings_it.json    Le traduzioni in italiano
-└── tools/
-    ├── extract.py         Estrae i testi dal gioco (supporta anche TypeTree strippato)
-    ├── translate.py       Traduzione automatica con protezione tag/segnaposto
-    ├── build.py           Ricompattazione binaria del bundle
-    └── glossary.json      Glossario manuale con priorità sulla traduzione automatica
-```
-
----
-
-## Vuoi migliorare qualche traduzione o ricompilare tutto?
-
-Se trovi una frase migliorabile o se il gioco riceve un aggiornamento con nuovi testi:
+Se esce una patch del gioco o vuoi correggere qualche frase in `strings/strings_it.json` (o nel glossario `tools/glossary.json`):
 
 ```bash
 pip install -r tools/requirements.txt
 
-# 1. Estrai i testi aggiornati dal gioco
+# estrae i testi dal gioco (usa il backup originale se presente)
 python tools/extract.py --game "D:\SteamLibrary\steamapps\common\Rob Run" -o strings/strings_en.json
 
-# 2. Traduci solo le eventuali righe nuove
+# traduce solo le righe nuove
 python tools/translate.py -i strings/strings_en.json -o strings/strings_it.json
 
-# 3. Ricrea il bundle nella cartella patch/
+# ricompatta il bundle
 python tools/build.py --game "D:\SteamLibrary\steamapps\common\Rob Run" --out dist
 copy dist\bundle\localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle patch\
+```
 
-# 4. (Opzionale) Ricompila l'installer .exe in Rust
+Se vuoi ricompilare anche l'eseguibile dopo aver rigenerato `patch/`:
+
+```bash
 cd installer-rs
 cargo build --release
 ```
 
----
+## Note
 
-## Note importanti
+- Quando Steam aggiorna il gioco probabilmente ripristinerà i file originali: ti basterà rilanciare l'installer.
+- Il gioco usa Easy Anti-Cheat. Qui non vengono toccati `.exe` o `.dll`, ma vengono comunque modificati due file nella cartella del gioco (`..._assets_all.bundle` e `catalog.bin`): usala a tuo rischio.
 
-- **Aggiornamenti del gioco:** quando Steam aggiorna ROB RUN, potrebbe sovrascrivere il file della lingua e `catalog.bin` riportando il gioco in inglese. Ti basta riavviare l'installer (o estrarre i nuovi testi se l'aggiornamento ne ha aggiunti di nuovi).
-- **Easy Anti-Cheat (EAC):** questa modifica non tocca alcun file `.exe` o `.dll` e non inietta nulla in memoria, ma modifica comunque due file di risorse nella cartella del gioco (`..._assets_all.bundle` e `catalog.bin`). Usala sempre a tua discrezione.
+## Crediti
 
----
-
-## Ringraziamenti
-
-L'idea di sostituire il bundle Addressables di Unity Localization è ispirata a [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH), adattata qui per l'italiano, per il formato binario di Unity `6000.3.29f1` (senza TypeTree) e con l'aggiornamento automatico di `catalog.bin`.
+L'idea di base arriva da [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH), poi adattata per l'italiano, per il formato binario senza TypeTree di Unity `6000.3.29f1` e con la patch automatica di `catalog.bin`.
