@@ -1,63 +1,58 @@
-# ROB RUN — Traduzione Italiana
+# ROB RUN Traduzione Italiana
 
-Traduzione non ufficiale in italiano per **ROB RUN** (versione `0.7.5.4095`, tutte le 5.278 stringhe di gioco).
+Patch per avere ROB RUN in italiano (build `0.7.5.4095`, 5.278 stringhe).
 
-Dato che gli sviluppatori non hanno ancora aggiunto l'italiano e i traduttori OCR a schermo scattano o sovrappongono male i testi, questa patch sostituisce direttamente il file della lingua inglese del gioco. Il risultato è identico a una traduzione nativa: zero ritardi, font originali e funziona a schermo intero.
+Il gioco non ha ancora l'italiano ufficiale e i traduttori OCR a schermo fanno abbastanza pena sui menu, quindi ho fatto una patch che sostituisce direttamente il file della lingua inglese. Niente overlay, nessuna perdita di frame.
 
 ## Installazione
 
-1. Scarica **`ROBRUN-IT-Installer.exe`** dalle [Releases](../../releases/latest).
-2. Chiudi **ROB RUN** se è aperto.
-3. Avvia l'installer (se Windows blocca l'eseguibile perché non è firmato: *Ulteriori informazioni* → *Esegui comunque*) e premi **Invio**.
-4. Apri il gioco da Steam lasciando la lingua su **English** — la patch sostituisce proprio quella tabella.
+1. Scarica `ROBRUN-IT-Installer.exe` dalle [Releases](../../releases/latest).
+2. Chiudi il gioco se è aperto.
+3. Lancia l'installer e premi Invio. Se Windows rompe le scatole con SmartScreen fai "Ulteriori informazioni" e "Esegui comunque".
+4. Apri ROB RUN da Steam e lascia la lingua impostata su English (la patch sovrascrive proprio quella).
 
-Per tornare all'inglese ti basta riaprire `ROBRUN-IT-Installer.exe` e scegliere l'opzione **2**, oppure fare *Verifica integrità dei file di gioco* da Steam.
+Per toglierla riapri `ROBRUN-IT-Installer.exe` e scegli `2`, oppure fai una verifica dei file da Steam.
 
 ## Come funziona
 
-ROB RUN usa Unity Localization e tiene tutti i testi dell'interfaccia dentro un solo file:
+ROB RUN usa Unity Localization e mette tutti i testi dentro un singolo bundle:
 
 ```text
-ROB RUN_Data\StreamingAssets\aa\StandaloneWindows64\
-    localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle
+ROB RUN_Data\StreamingAssets\aa\StandaloneWindows64\localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle
 ```
 
-Invece di toccare eseguibili o DLL, gli script in `tools/` leggono la tabella binaria `StaticStrings_en-US`, sostituiscono i testi mantenendo intatti tag e variabili (`<color=...>`, `{0}`, ecc.) e ricompattano il file.
+Gli script in `tools/` leggono la tabella binaria `StaticStrings_en-US`, cambiano solo le stringhe lasciando stare tag e variabili (`<color=...>`, `{0}`) e risalvano il file.
 
-Sulle build recenti (Unity `6000.3.29f1`) il gioco controlla anche il CRC del bundle dentro `StreamingAssets\aa\catalog.bin` e crasha all'avvio se il file è stato modificato. L'installer in Rust (`installer-rs/`) fa automaticamente una copia `.original_bak` di entrambi i file e azzera quel controllo in `catalog.bin`, così il gioco parte senza errori.
+Dalla build su Unity `6000.3.29f1` il gioco controlla anche il CRC del bundle in `StreamingAssets\aa\catalog.bin`. Se il file cambia senza aggiornare il catalogo, all'avvio crasha tutto. L'installer in Rust (`installer-rs/`) fa una copia `.original_bak` di entrambi i file e azzera il controllo CRC in `catalog.bin`.
 
-Il `.bundle` tradotto è già compilato dentro `ROBRUN-IT-Installer.exe`, quindi per installarlo non serve Python né altro.
+Il `.bundle` è già compilato dentro l'exe, quindi per usare la traduzione non serve installare Python.
 
-## Aggiornare o modificare le traduzioni
+## Modificare i testi o ricompilare
 
-Se esce una patch del gioco o vuoi correggere qualche frase in `strings/strings_it.json` (o nel glossario `tools/glossary.json`):
+Se esce un aggiornamento del gioco o vuoi sistemare qualche traduzione in `strings/strings_it.json` (o `tools/glossary.json`):
 
 ```bash
 pip install -r tools/requirements.txt
 
-# estrae i testi dal gioco (usa il backup originale se presente)
 python tools/extract.py --game "D:\SteamLibrary\steamapps\common\Rob Run" -o strings/strings_en.json
-
-# traduce solo le righe nuove
 python tools/translate.py -i strings/strings_en.json -o strings/strings_it.json
-
-# ricompatta il bundle
 python tools/build.py --game "D:\SteamLibrary\steamapps\common\Rob Run" --out dist
 copy dist\bundle\localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle patch\
 ```
 
-Se vuoi ricompilare anche l'eseguibile dopo aver rigenerato `patch/`:
+Per rifare anche l'eseguibile:
 
 ```bash
 cd installer-rs
 cargo build --release
 ```
 
-## Note
+## Robe da sapere
 
-- Quando Steam aggiorna il gioco probabilmente ripristinerà i file originali: ti basterà rilanciare l'installer.
-- Il gioco usa Easy Anti-Cheat. Qui non vengono toccati `.exe` o `.dll`, ma vengono comunque modificati due file nella cartella del gioco (`..._assets_all.bundle` e `catalog.bin`): usala a tuo rischio.
+Quando Steam aggiorna il gioco probabilmente ti rimette i file originali in inglese. Rilancia l'installer e torna tutto come prima.
+
+Il gioco ha Easy Anti-Cheat. Non tocco eseguibili né DLL, però due file nella cartella del gioco vengono comunque modificati (`..._assets_all.bundle` e `catalog.bin`). Tienine conto.
 
 ## Crediti
 
-L'idea di base arriva da [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH), poi adattata per l'italiano, per il formato binario senza TypeTree di Unity `6000.3.29f1` e con la patch automatica di `catalog.bin`.
+L'idea di sostituire il bundle della lingua viene da [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH). Qui è stata rifatta per l'italiano, per leggere il formato binario senza TypeTree di Unity `6000.3.29f1` e per patchare `catalog.bin`.
