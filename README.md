@@ -2,6 +2,8 @@
 
 Patch per avere ROB RUN in italiano (build `0.7.5.4095`, 5.278 stringhe).
 
+Se stai cercando la versione albanese, la trovi qui: [dddevid/ROBRUN-SQ](https://github.com/dddevid/ROBRUN-SQ).
+
 Il gioco non ha ancora l'italiano ufficiale e i traduttori OCR a schermo fanno abbastanza pena sui menu, quindi ho fatto una patch che sostituisce direttamente il file della lingua inglese. Niente overlay, nessuna perdita di frame.
 
 ## Installazione
