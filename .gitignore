@@ -1,0 +1,6 @@
+installer-rs/target/
+dist/
+__pycache__/
+*.pyc
+*.log
+ROBRUN-IT-Installer.exe
