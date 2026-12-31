@@ -56,3 +56,6 @@ Il gioco ha Easy Anti-Cheat. Non tocco eseguibili né DLL, però due file nella 
 ## Crediti
 
 L'idea di sostituire il bundle della lingua viene da [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH). Qui è stata rifatta per l'italiano, per leggere il formato binario senza TypeTree di Unity `6000.3.29f1` e per patchare `catalog.bin`.
+
+Questo progetto non è affiliato in alcun modo con ROB RUN, Kefir o altri sviluppatori/entità collegate.
+
