@@ -20,6 +20,17 @@ const STREAM_BUNDLE_NAME: &str = "wwisedata_windows_assets_all.bundle";
 const BATTLE_BUNDLE_NAME: &str = "wwisedata_windows_battle_assets_all.bundle";
 const REL_DIR: &str = r"ROB RUN_Data\StreamingAssets\aa\StandaloneWindows64";
 
+// Palette: Apple Dark Graphite (60% canvas, 30% surface/content, 10% single primary accent)
+const BG_CANVAS: egui::Color32 = egui::Color32::from_rgb(20, 21, 24);
+const BG_SURFACE: egui::Color32 = egui::Color32::from_rgb(29, 31, 36);
+const BG_INPUT: egui::Color32 = egui::Color32::from_rgb(24, 25, 30);
+const BORDER_SUBTLE: egui::Color32 = egui::Color32::from_rgb(46, 49, 56);
+const TEXT_PRIMARY: egui::Color32 = egui::Color32::from_rgb(242, 242, 247);
+const TEXT_SECONDARY: egui::Color32 = egui::Color32::from_rgb(152, 152, 159);
+const ACCENT_BLUE: egui::Color32 = egui::Color32::from_rgb(10, 132, 255);
+const STATUS_OK: egui::Color32 = egui::Color32::from_rgb(52, 199, 89);
+const STATUS_ERR: egui::Color32 = egui::Color32::from_rgb(255, 69, 58);
+
 #[derive(Clone, Default)]
 struct AppState {
     busy: bool,
@@ -153,7 +164,8 @@ fn patch_catalog_entry(
         return Ok(());
     }
     let catalog_bak = ensure_backup(&catalog)?;
-    let orig = fs::read(&catalog_bak).map_err(|e| format!("Errore lettura catalog.bin.original_bak: {e}"))?;
+    let orig = fs::read(&catalog_bak)
+        .map_err(|e| format!("Errore lettura catalog.bin.original_bak: {e}"))?;
     let mut cur = fs::read(&catalog).map_err(|e| format!("Errore lettura catalog.bin: {e}"))?;
 
     let mut old_pat = [0u8; 8];
@@ -187,14 +199,14 @@ fn run_install(
 ) {
     let res: Result<(), String> = (|| {
         if is_game_running() {
-            return Err("ROB RUN è aperto! Chiudi completamente il gioco prima di installare.".into());
+            return Err("ROB RUN è aperto. Chiudi il gioco prima di installare.".into());
         }
         let aa_dir = target_dir
             .parent()
             .ok_or_else(|| "Percorso cartella aa non valido".to_string())?;
 
         if install_text {
-            log_msg(&state, 0.15, "Installazione testi italiani (5.278 stringhe)...");
+            log_msg(&state, 0.15, "Installazione testi italiani...");
             let dest = target_dir.join(TEXT_BUNDLE_NAME);
             ensure_backup(&dest)?;
             fs::write(&dest, TEXT_BUNDLE_BYTES)
@@ -205,14 +217,14 @@ fn run_install(
                 152964,
                 TEXT_BUNDLE_BYTES.len() as u32,
             )?;
-            log_msg(&state, 0.35, "Testi italiani installati.");
+            log_msg(&state, 0.35, "Testi italiani installati (5.278 stringhe).");
         }
 
         if install_voice {
-            log_msg(&state, 0.45, "Caricamento pacchetto voiceline (58 tracce)...");
+            log_msg(&state, 0.45, "Preparazione pacchetto voiceline...");
             let (stream_wems, battle_wems) = unityfs::load_wem_pack(WEM_PACK_BYTES);
 
-            log_msg(&state, 0.55, "Patching spot radio (wwisedata_windows_assets_all.bundle)...");
+            log_msg(&state, 0.55, "Aggiornamento spot radio...");
             let stream_path = target_dir.join(STREAM_BUNDLE_NAME);
             let stream_bak = ensure_backup(&stream_path)?;
             let stream_orig = fs::read(&stream_bak)
@@ -229,7 +241,7 @@ fn run_install(
             )?;
             log_msg(&state, 0.75, format!("Spot radio aggiornati ({n_stream} tracce)."));
 
-            log_msg(&state, 0.80, "Patching voci polizia/combattimento (Battle bundle)...");
+            log_msg(&state, 0.80, "Aggiornamento voci polizia e combattimento...");
             let battle_path = target_dir.join(BATTLE_BUNDLE_NAME);
             let battle_bak = ensure_backup(&battle_path)?;
             let battle_orig = fs::read(&battle_bak)
@@ -250,7 +262,7 @@ fn run_install(
         log_msg(
             &state,
             1.0,
-            "Installazione completata! Avvia ROB RUN da Steam (lascia la lingua su English).",
+            "Installazione completata. Avvia ROB RUN lasciando la lingua su English.",
         );
         Ok(())
     })();
@@ -261,7 +273,7 @@ fn run_install(
             Ok(()) => st.done_ok = Some(true),
             Err(e) => {
                 st.done_ok = Some(false);
-                st.status = format!("Errore: {e}");
+                st.status = e.clone();
                 st.logs.push(format!("ERRORE: {e}"));
             }
         }
@@ -271,15 +283,14 @@ fn run_install(
 fn run_uninstall(target_dir: PathBuf, state: Arc<Mutex<AppState>>) {
     let res: Result<(), String> = (|| {
         if is_game_running() {
-            return Err("ROB RUN è aperto! Chiudi completamente il gioco prima di disinstallare.".into());
+            return Err("ROB RUN è aperto. Chiudi il gioco prima di ripristinare.".into());
         }
         log_msg(&state, 0.3, "Ripristino file originali...");
         for name in [TEXT_BUNDLE_NAME, STREAM_BUNDLE_NAME, BATTLE_BUNDLE_NAME] {
             let dest = target_dir.join(name);
             let bak = PathBuf::from(format!("{}.original_bak", dest.display()));
             if bak.exists() {
-                fs::copy(&bak, &dest)
-                    .map_err(|e| format!("Errore ripristino {name}: {e}"))?;
+                fs::copy(&bak, &dest).map_err(|e| format!("Errore ripristino {name}: {e}"))?;
                 let _ = fs::remove_file(&bak);
                 log_msg(&state, 0.6, format!("Ripristinato {name}."));
             }
@@ -288,12 +299,13 @@ fn run_uninstall(target_dir: PathBuf, state: Arc<Mutex<AppState>>) {
             let cat = aa_dir.join("catalog.bin");
             let cat_bak = aa_dir.join("catalog.bin.original_bak");
             if cat_bak.exists() {
-                fs::copy(&cat_bak, &cat).map_err(|e| format!("Errore ripristino catalog.bin: {e}"))?;
+                fs::copy(&cat_bak, &cat)
+                    .map_err(|e| format!("Errore ripristino catalog.bin: {e}"))?;
                 let _ = fs::remove_file(&cat_bak);
                 log_msg(&state, 0.9, "Ripristinato catalog.bin originale.");
             }
         }
-        log_msg(&state, 1.0, "Disinstallazione completata! Il gioco è tornato in inglese originale.");
+        log_msg(&state, 1.0, "Gioco ripristinato in inglese originale.");
         Ok(())
     })();
 
@@ -303,22 +315,65 @@ fn run_uninstall(target_dir: PathBuf, state: Arc<Mutex<AppState>>) {
             Ok(()) => st.done_ok = Some(true),
             Err(e) => {
                 st.done_ok = Some(false);
-                st.status = format!("Errore: {e}");
+                st.status = e.clone();
                 st.logs.push(format!("ERRORE: {e}"));
             }
         }
     }
 }
 
+fn setup_style(ctx: &egui::Context) {
+    // Load Windows Segoe UI for crisp native typography
+    if let Ok(font_bytes) = fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
+        let mut fonts = egui::FontDefinitions::default();
+        fonts
+            .font_data
+            .insert("segoeui".into(), egui::FontData::from_owned(font_bytes));
+        fonts
+            .families
+            .entry(egui::FontFamily::Proportional)
+            .or_default()
+            .insert(0, "segoeui".into());
+        ctx.set_fonts(fonts);
+    }
+
+    let mut visuals = egui::Visuals::dark();
+    visuals.window_fill = BG_CANVAS;
+    visuals.panel_fill = BG_CANVAS;
+    visuals.extreme_bg_color = BG_INPUT;
+    visuals.faint_bg_color = BG_SURFACE;
+    visuals.widgets.noninteractive.bg_fill = BG_SURFACE;
+    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, BORDER_SUBTLE);
+    visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.noninteractive.rounding = egui::Rounding::same(8.0);
+
+    visuals.widgets.inactive.bg_fill = BG_SURFACE;
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, BORDER_SUBTLE);
+    visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.inactive.rounding = egui::Rounding::same(8.0);
+
+    visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(38, 41, 48);
+    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(72, 76, 86));
+    visuals.widgets.hovered.rounding = egui::Rounding::same(8.0);
+
+    visuals.widgets.active.bg_fill = egui::Color32::from_rgb(44, 48, 56);
+    visuals.widgets.active.rounding = egui::Rounding::same(8.0);
+    visuals.selection.bg_fill = ACCENT_BLUE;
+    ctx.set_visuals(visuals);
+}
+
 struct InstallerApp {
     game_path: String,
     install_text: bool,
     install_voice: bool,
+    show_logs: bool,
+    visual_progress: f32,
     state: Arc<Mutex<AppState>>,
 }
 
 impl InstallerApp {
-    fn new() -> Self {
+    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        setup_style(&cc.egui_ctx);
         let detected = find_game_root()
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default();
@@ -326,10 +381,9 @@ impl InstallerApp {
             game_path: detected,
             install_text: true,
             install_voice: true,
-            state: Arc::new(Mutex::new(AppState {
-                status: "Pronto per l'installazione.".into(),
-                ..Default::default()
-            })),
+            show_logs: false,
+            visual_progress: 0.0,
+            state: Arc::new(Mutex::new(AppState::default())),
         }
     }
 }
@@ -337,27 +391,57 @@ impl InstallerApp {
 impl eframe::App for InstallerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let st = self.state.lock().unwrap().clone();
+
+        // Critically damped spring-like smooth progress tracking
+        let dt = ctx.input(|i| i.stable_dt).min(0.05);
+        let diff = st.progress - self.visual_progress;
+        if diff.abs() > 0.001 {
+            self.visual_progress += diff * (1.0 - (-12.0 * dt).exp());
+            ctx.request_repaint();
+        } else {
+            self.visual_progress = st.progress;
+        }
         if st.busy {
             ctx.request_repaint();
         }
 
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.add_space(6.0);
-            ui.heading("ROB RUN — Traduzione Italiana");
-            ui.label(
-                egui::RichText::new("Build 0.7.5.4095 • 5.278 stringhe + 58 voiceline doppiate")
-                    .weak(),
-            );
-            ui.separator();
+        let frame = egui::Frame::none()
+            .fill(BG_CANVAS)
+            .inner_margin(egui::Margin::same(24.0));
 
-            ui.label("Cartella di ROB RUN:");
+        egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
+            // Header — clean typography, no eyebrow, no interpuncts
+            ui.label(
+                egui::RichText::new("ROB RUN in italiano")
+                    .size(22.0)
+                    .strong()
+                    .color(TEXT_PRIMARY),
+            );
+            ui.add_space(2.0);
+            ui.label(
+                egui::RichText::new("Patch testi e doppiaggio per Steam (build 0.7.5.4095)")
+                    .size(13.0)
+                    .color(TEXT_SECONDARY),
+            );
+            ui.add_space(18.0);
+
+            // Game folder selector
+            ui.label(
+                egui::RichText::new("Cartella del gioco")
+                    .size(12.5)
+                    .color(TEXT_SECONDARY),
+            );
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.add_enabled(
-                    !st.busy,
-                    egui::TextEdit::singleline(&mut self.game_path).desired_width(370.0),
-                );
+                let edit = egui::TextEdit::singleline(&mut self.game_path)
+                    .desired_width(356.0)
+                    .margin(egui::Margin::symmetric(10.0, 8.0));
+                ui.add_enabled(!st.busy, edit);
                 if ui
-                    .add_enabled(!st.busy, egui::Button::new("Sfoglia..."))
+                    .add_enabled(
+                        !st.busy,
+                        egui::Button::new("Sfoglia").min_size(egui::vec2(78.0, 32.0)),
+                    )
                     .clicked()
                 {
                     if let Some(folder) = rfd::FileDialog::new().pick_folder() {
@@ -365,44 +449,86 @@ impl eframe::App for InstallerApp {
                     }
                 }
             });
-
+            ui.add_space(4.0);
             let valid_dir = resolve_target_dir(&self.game_path);
             if valid_dir.is_some() {
-                ui.colored_label(egui::Color32::from_rgb(100, 220, 120), "✓ Gioco trovato");
+                ui.label(
+                    egui::RichText::new("Gioco rilevato correttamente")
+                        .size(12.0)
+                        .color(STATUS_OK),
+                );
             } else {
-                ui.colored_label(
-                    egui::Color32::from_rgb(240, 120, 100),
-                    "✗ Cartella non valida (seleziona la cartella di Rob Run)",
+                ui.label(
+                    egui::RichText::new("Seleziona la cartella principale di Rob Run")
+                        .size(12.0)
+                        .color(STATUS_ERR),
                 );
             }
 
-            ui.add_space(8.0);
-            ui.group(|ui| {
-                ui.label(egui::RichText::new("Cosa installare:").strong());
-                ui.add_enabled(
-                    !st.busy,
-                    egui::Checkbox::new(&mut self.install_text, "Testi e menu in italiano (5.278 stringhe)"),
-                );
-                ui.add_enabled(
-                    !st.busy,
-                    egui::Checkbox::new(
-                        &mut self.install_voice,
-                        "Doppiaggio voiceline in italiano (58 tracce radio & polizia)",
-                    ),
-                );
-            });
+            ui.add_space(16.0);
 
-            ui.add_space(10.0);
+            // Ruled option list inside one quiet surface
+            egui::Frame::none()
+                .fill(BG_SURFACE)
+                .stroke(egui::Stroke::new(1.0, BORDER_SUBTLE))
+                .rounding(egui::Rounding::same(10.0))
+                .inner_margin(egui::Margin::symmetric(14.0, 12.0))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add_enabled(
+                            !st.busy,
+                            egui::Checkbox::new(&mut self.install_text, "Testi e interfaccia"),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                egui::RichText::new("5.278 stringhe")
+                                    .size(12.0)
+                                    .color(TEXT_SECONDARY),
+                            );
+                        });
+                    });
+
+                    ui.add_space(6.0);
+                    ui.separator();
+                    ui.add_space(6.0);
+
+                    ui.horizontal(|ui| {
+                        ui.add_enabled(
+                            !st.busy,
+                            egui::Checkbox::new(&mut self.install_voice, "Voiceline doppiate"),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                egui::RichText::new("58 tracce audio")
+                                    .size(12.0)
+                                    .color(TEXT_SECONDARY),
+                            );
+                        });
+                    });
+                });
+
+            ui.add_space(18.0);
+
+            // Primary action (accent) + Quiet secondary action
             ui.horizontal(|ui| {
-                let can_install = !st.busy && valid_dir.is_some() && (self.install_text || self.install_voice);
-                if ui
-                    .add_enabled(
-                        can_install,
-                        egui::Button::new(egui::RichText::new("  Installa Traduzione  ").strong())
-                            .min_size(egui::vec2(180.0, 34.0)),
-                    )
-                    .clicked()
-                {
+                let can_install =
+                    !st.busy && valid_dir.is_some() && (self.install_text || self.install_voice);
+                let install_btn = egui::Button::new(
+                    egui::RichText::new("Installa traduzione")
+                        .size(14.0)
+                        .strong()
+                        .color(egui::Color32::WHITE),
+                )
+                .fill(if can_install {
+                    ACCENT_BLUE
+                } else {
+                    egui::Color32::from_rgb(38, 55, 80)
+                })
+                .stroke(egui::Stroke::NONE)
+                .rounding(egui::Rounding::same(8.0))
+                .min_size(egui::vec2(266.0, 38.0));
+
+                if ui.add_enabled(can_install, install_btn).clicked() {
                     if let Some(td) = valid_dir.clone() {
                         {
                             let mut s = self.state.lock().unwrap();
@@ -418,14 +544,20 @@ impl eframe::App for InstallerApp {
                     }
                 }
 
+                ui.add_space(8.0);
+
                 let can_uninstall = !st.busy && valid_dir.is_some();
-                if ui
-                    .add_enabled(
-                        can_uninstall,
-                        egui::Button::new("Ripristina Inglese").min_size(egui::vec2(150.0, 34.0)),
-                    )
-                    .clicked()
-                {
+                let uninstall_btn = egui::Button::new(
+                    egui::RichText::new("Ripristina inglese")
+                        .size(13.5)
+                        .color(TEXT_PRIMARY),
+                )
+                .fill(egui::Color32::TRANSPARENT)
+                .stroke(egui::Stroke::new(1.0, BORDER_SUBTLE))
+                .rounding(egui::Rounding::same(8.0))
+                .min_size(egui::vec2(168.0, 38.0));
+
+                if ui.add_enabled(can_uninstall, uninstall_btn).clicked() {
                     if let Some(td) = valid_dir {
                         {
                             let mut s = self.state.lock().unwrap();
@@ -440,28 +572,64 @@ impl eframe::App for InstallerApp {
                 }
             });
 
-            ui.add_space(10.0);
-            if st.busy || st.progress > 0.0 {
-                ui.add(egui::ProgressBar::new(st.progress).show_percentage());
-            }
+            // Smooth progress + progressive disclosure status
+            if st.busy || !st.status.is_empty() {
+                ui.add_space(14.0);
+                if st.busy || self.visual_progress > 0.01 {
+                    let bar = egui::ProgressBar::new(self.visual_progress)
+                        .fill(ACCENT_BLUE)
+                        .desired_height(6.0);
+                    ui.add(bar);
+                    ui.add_space(8.0);
+                }
 
-            let status_color = match st.done_ok {
-                Some(true) => egui::Color32::from_rgb(100, 220, 120),
-                Some(false) => egui::Color32::from_rgb(240, 100, 100),
-                None => egui::Color32::LIGHT_GRAY,
-            };
-            ui.colored_label(status_color, &st.status);
+                let status_color = match st.done_ok {
+                    Some(true) => STATUS_OK,
+                    Some(false) => STATUS_ERR,
+                    None => TEXT_SECONDARY,
+                };
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(&st.status).size(12.5).color(status_color));
+                    if !st.logs.is_empty() {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let label = if self.show_logs { "Nascondi" } else { "Dettagli" };
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        egui::RichText::new(label).size(11.5).color(TEXT_SECONDARY),
+                                    )
+                                    .frame(false),
+                                )
+                                .clicked()
+                            {
+                                self.show_logs = !self.show_logs;
+                            }
+                        });
+                    }
+                });
 
-            if !st.logs.is_empty() {
-                ui.add_space(4.0);
-                egui::ScrollArea::vertical()
-                    .max_height(110.0)
-                    .stick_to_bottom(true)
-                    .show(ui, |ui| {
-                        for line in &st.logs {
-                            ui.label(egui::RichText::new(line).small().monospace());
-                        }
-                    });
+                if self.show_logs && !st.logs.is_empty() {
+                    ui.add_space(6.0);
+                    egui::Frame::none()
+                        .fill(BG_INPUT)
+                        .stroke(egui::Stroke::new(1.0, BORDER_SUBTLE))
+                        .rounding(egui::Rounding::same(6.0))
+                        .inner_margin(egui::Margin::same(8.0))
+                        .show(ui, |ui| {
+                            egui::ScrollArea::vertical()
+                                .max_height(88.0)
+                                .stick_to_bottom(true)
+                                .show(ui, |ui| {
+                                    for line in &st.logs {
+                                        ui.label(
+                                            egui::RichText::new(line)
+                                                .size(11.5)
+                                                .color(TEXT_SECONDARY),
+                                        );
+                                    }
+                                });
+                        });
+                }
             }
         });
     }
@@ -493,13 +661,13 @@ fn main() {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([500.0, 390.0])
+            .with_inner_size([492.0, 355.0])
             .with_resizable(false),
         ..Default::default()
     };
     let _ = eframe::run_native(
-        "ROB RUN — Traduzione Italiana",
+        "ROB RUN in italiano",
         options,
-        Box::new(|_cc| Ok(Box::new(InstallerApp::new()))),
+        Box::new(|cc| Ok(Box::new(InstallerApp::new(cc)))),
     );
 }
