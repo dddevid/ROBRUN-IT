@@ -63,7 +63,7 @@ L'avviso SmartScreen compare per quasi tutti gli exe non firmati scaricati da in
 Get-FileHash .\ROBRUN-IT-Installer.exe -Algorithm SHA256
 ```
 
-SHA256 atteso (`v2.0.0`): `EEF3FE429AF663F78310B8BA1B2ED81DEED711B12BC3A5FBD8776C606F2AA636`
+SHA256 atteso (`v2.0.0`): `F8A9ECED0CE3F3380941188A3D10A334A13687D5B451BEDAA250BD03E7FC99AD`
 
 **Ho trovato un errore di traduzione, come lo segnalo?**
 Apri una [Issue](../../issues) con uno screenshot e dove l'hai visto, oppure correggi direttamente `strings/strings_it.json` e manda una pull request.
