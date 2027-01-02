@@ -57,58 +57,27 @@ Sì, tutto: installer, testi e codice sorgente.
 Sì, ma solo quelli dei testi: il bundle della lingua (`..._assets_all.bundle`) e `catalog.bin`. Non tocca eseguibili o DLL e non cambia niente nel gameplay, traduce e basta.
 
 **Windows / l'antivirus segnala l'installer, è un virus?**
-L'avviso SmartScreen compare per quasi tutti gli exe non firmati scaricati da internet. Il codice dell'installer è open source in `installer-rs/` e puoi ricompilarlo da solo (vedi sotto) se non ti fidi del file già pronto.
+L'avviso SmartScreen compare per quasi tutti gli exe non firmati scaricati da internet. Il codice dell'installer è open source in `installer-rs/` e puoi ricompilarlo da solo con `cargo build --release` se preferisci. Per verificare che l'eseguibile scaricato dalla release v2.0.0 sia integro:
 
-<!-- TODO: pubblica lo SHA256 dell'exe nelle note della release e aggiungi qui il comando per verificarlo:
-     Get-FileHash .\ROBRUN-IT-Installer.exe -Algorithm SHA256 -->
+```powershell
+Get-FileHash .\ROBRUN-IT-Installer.exe -Algorithm SHA256
+```
+
+SHA256 atteso (`v2.0.0`): `147C256E2469250D3135241F0EA100B255A4A6313C8061A0599A5670E88B417D`
 
 **Ho trovato un errore di traduzione, come lo segnalo?**
 Apri una [Issue](../../issues) con uno screenshot e dove l'hai visto, oppure correggi direttamente `strings/strings_it.json` e manda una pull request.
 
 ## Come funziona
 
-ROB RUN usa Unity Localization e mette tutti i testi dentro un singolo bundle:
+L'app (`installer-rs/`) è scritta interamente in Rust e incorpora sia il pacchetto dei testi italiani (`5.278` stringhe) sia le `58` voiceline doppiate. Quando premi **Installa Traduzione**, crea un backup `.original_bak` dei file originali del gioco, applica le modifiche ai bundle UnityFS e aggiorna `catalog.bin` per evitare errori di CRC all'avvio.
 
-```text
-ROB RUN_Data\StreamingAssets\aa\StandaloneWindows64\localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle
-```
-
-Gli script in `tools/` leggono la tabella binaria `StaticStrings_en-US`, cambiano solo le stringhe lasciando stare tag e variabili (`<color=...>`, `{0}`) e risalvano il file.
-
-Dalla build su Unity `6000.3.29f1` il gioco controlla anche il CRC del bundle in `StreamingAssets\aa\catalog.bin`. Se il file cambia senza aggiornare il catalogo, all'avvio crasha tutto. L'installer in Rust (`installer-rs/`) fa una copia `.original_bak` di entrambi i file e azzera il controllo CRC in `catalog.bin`.
-
-Il `.bundle` è già compilato dentro l'exe, quindi per usare la traduzione non serve installare Python.
-
-## Modificare i testi o ricompilare
-
-Se esce un aggiornamento del gioco o vuoi sistemare qualche traduzione in `strings/strings_it.json` (o `tools/glossary.json`):
-
-```bash
-pip install -r tools/requirements.txt
-
-python tools/extract.py --game "D:\SteamLibrary\steamapps\common\Rob Run" -o strings/strings_en.json
-python tools/translate.py -i strings/strings_en.json -o strings/strings_it.json
-python tools/build.py --game "D:\SteamLibrary\steamapps\common\Rob Run" --out dist
-copy dist\bundle\localization-string-tables-english(unitedstates)(en-us)_assets_all.bundle patch\
-```
-
-Per rifare anche l'eseguibile:
+Per ricompilare l'installer da sorgente:
 
 ```bash
 cd installer-rs
 cargo build --release
 ```
-
-## Voiceline doppiate (opzionale)
-
-Se hai dei file `.wav` doppiati in italiano, puoi convertirli in `.wem` Wwise senza installare Audiokinetic Wwise usando `wav2wem.exe` (`pas2k/wav2wem`) e installarli nei bundle audio del gioco con:
-
-```bash
-wav2wem.exe -indir final_it_wav -outdir wem_it
-python tools/patch_audio.py --game "D:\SteamLibrary\steamapps\common\Rob Run" --wems wem_it
-```
-
-Anche i backup audio `.original_bak` vengono ripristinati automaticamente dalla disinstallazione dell'installer.
 ## Crediti
 
 L'idea di sostituire il bundle della lingua viene da [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH). Qui è stata rifatta per l'italiano, per leggere il formato binario senza TypeTree di Unity `6000.3.29f1` e per patchare `catalog.bin`.
