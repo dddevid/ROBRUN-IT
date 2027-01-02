@@ -9,18 +9,6 @@
 
 ### ⬇️ [Scarica l'installer dall'ultima release](../../releases/latest)
 
-<!--
-TODO screenshot (da aggiungere prima di promuovere il progetto):
-salva 3-4 immagini in docs/screenshots/ (menu principale, impostazioni, una missione, inventario)
-e togli i commenti qui sotto.
-
-![Menu principale in italiano](docs/screenshots/menu.png)
-![Impostazioni in italiano](docs/screenshots/impostazioni.png)
-![Missione in italiano](docs/screenshots/missione.png)
--->
-
-> Cerchi la versione albanese? La trovi qui: [dddevid/ROBRUN-SQ](https://github.com/dddevid/ROBRUN-SQ)
-
 ## Perché esiste
 
 ROB RUN non ha ancora l'italiano ufficiale. I traduttori OCR che leggono lo schermo fanno abbastanza pena sui menu, quindi questa patch sostituisce direttamente il file della lingua inglese con i testi tradotti: il gioco mostra l'italiano come se fosse una lingua vera.
@@ -49,8 +37,8 @@ Riapri `ROBRUN-IT-Installer.exe` e scegli `2`. In alternativa, da Steam: tasto d
 |---|---|
 | Build del gioco | `0.7.5.4095` |
 | Piattaforma | Windows (Steam) |
-| Testi tradotti | Menu, interfaccia, missioni, oggetti |
-| Non tradotto | Voci dei personaggi (restano inglese/russo) e chat degli altri giocatori |
+| Testi tradotti | Menu, interfaccia, missioni, oggetti (5.278 stringhe) |
+| Audio doppiato | 58 voiceline italiane (spot radio e battute polizia/combattimento) |
 
 Quando Steam aggiorna il gioco, probabilmente rimette i file originali in inglese: rilancia l'installer e torna tutto come prima. Se esce una build nuova con testi diversi, apri una [Issue](../../issues) e aggiorno la patch.
 
