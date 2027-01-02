@@ -404,11 +404,12 @@ impl eframe::App for InstallerApp {
 
         let frame = egui::Frame::none()
             .fill(BG_CANVAS)
-            .inner_margin(egui::Margin::same(24.0));
+            .inner_margin(egui::Margin::symmetric(26.0, 24.0));
 
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
-            let content_w = ui.available_width();
-            let gap = ui.spacing().item_spacing.x;
+            let content_w = 440.0_f32;
+            let gap = 10.0_f32;
+            ui.set_width(content_w);
 
             ui.label(
                 egui::RichText::new("ROB RUN in italiano")
@@ -430,25 +431,27 @@ impl eframe::App for InstallerApp {
                     .color(TEXT_SECONDARY),
             );
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                let browse_w = 84.0_f32;
-                let edit_w = (content_w - browse_w - gap - 20.0).max(100.0);
-                let edit = egui::TextEdit::singleline(&mut self.game_path)
-                    .desired_width(edit_w)
-                    .margin(egui::Margin::symmetric(10.0, 8.0));
-                ui.add_enabled(!st.busy, edit);
-                if ui
-                    .add_enabled(
-                        !st.busy,
-                        egui::Button::new("Sfoglia").min_size(egui::vec2(browse_w, 32.0)),
-                    )
-                    .clicked()
-                {
-                    if let Some(folder) = rfd::FileDialog::new().pick_folder() {
-                        self.game_path = folder.to_string_lossy().to_string();
+            ui.allocate_ui_with_layout(
+                egui::vec2(content_w, 34.0),
+                egui::Layout::right_to_left(egui::Align::Center),
+                |ui| {
+                    if ui
+                        .add_enabled(
+                            !st.busy,
+                            egui::Button::new("Sfoglia").min_size(egui::vec2(82.0, 34.0)),
+                        )
+                        .clicked()
+                    {
+                        if let Some(folder) = rfd::FileDialog::new().pick_folder() {
+                            self.game_path = folder.to_string_lossy().to_string();
+                        }
                     }
-                }
-            });
+                    let edit = egui::TextEdit::singleline(&mut self.game_path)
+                        .desired_width(ui.available_width())
+                        .margin(egui::Margin::symmetric(10.0, 8.0));
+                    ui.add_enabled(!st.busy, edit);
+                },
+            );
             ui.add_space(4.0);
             let valid_dir = resolve_target_dir(&self.game_path);
             if valid_dir.is_some() {
@@ -473,7 +476,7 @@ impl eframe::App for InstallerApp {
                 .rounding(egui::Rounding::same(10.0))
                 .inner_margin(egui::Margin::symmetric(14.0, 12.0))
                 .show(ui, |ui| {
-                    ui.set_width(content_w - 28.0);
+                    ui.set_width(content_w - 30.0);
                     ui.horizontal(|ui| {
                         ui.add_enabled(
                             !st.busy,
@@ -509,67 +512,72 @@ impl eframe::App for InstallerApp {
 
             ui.add_space(18.0);
 
-            ui.horizontal(|ui| {
-                let b1_w = (content_w - gap) * 0.60;
-                let b2_w = content_w - gap - b1_w;
-                let can_install =
-                    !st.busy && valid_dir.is_some() && (self.install_text || self.install_voice);
-                let install_btn = egui::Button::new(
-                    egui::RichText::new("Installa traduzione")
-                        .size(14.0)
-                        .strong()
-                        .color(egui::Color32::WHITE),
-                )
-                .fill(if can_install {
-                    ACCENT_BLUE
-                } else {
-                    egui::Color32::from_rgb(38, 55, 80)
-                })
-                .stroke(egui::Stroke::NONE)
-                .rounding(egui::Rounding::same(8.0))
-                .min_size(egui::vec2(b1_w, 38.0));
+            ui.allocate_ui_with_layout(
+                egui::vec2(content_w, 38.0),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    let b1_w = (content_w - gap) * 0.60;
+                    let b2_w = content_w - gap - b1_w;
+                    let can_install =
+                        !st.busy && valid_dir.is_some() && (self.install_text || self.install_voice);
+                    let install_btn = egui::Button::new(
+                        egui::RichText::new("Installa traduzione")
+                            .size(14.0)
+                            .strong()
+                            .color(egui::Color32::WHITE),
+                    )
+                    .fill(if can_install {
+                        ACCENT_BLUE
+                    } else {
+                        egui::Color32::from_rgb(38, 55, 80)
+                    })
+                    .stroke(egui::Stroke::NONE)
+                    .rounding(egui::Rounding::same(8.0))
+                    .min_size(egui::vec2(b1_w, 38.0));
 
-                if ui.add_enabled(can_install, install_btn).clicked() {
-                    if let Some(td) = valid_dir.clone() {
-                        {
-                            let mut s = self.state.lock().unwrap();
-                            s.busy = true;
-                            s.progress = 0.05;
-                            s.done_ok = None;
-                            s.logs.clear();
+                    if ui.add_enabled(can_install, install_btn).clicked() {
+                        if let Some(td) = valid_dir.clone() {
+                            {
+                                let mut s = self.state.lock().unwrap();
+                                s.busy = true;
+                                s.progress = 0.05;
+                                s.done_ok = None;
+                                s.logs.clear();
+                            }
+                            let st_clone = Arc::clone(&self.state);
+                            let it = self.install_text;
+                            let iv = self.install_voice;
+                            thread::spawn(move || run_install(td, it, iv, st_clone));
                         }
-                        let st_clone = Arc::clone(&self.state);
-                        let it = self.install_text;
-                        let iv = self.install_voice;
-                        thread::spawn(move || run_install(td, it, iv, st_clone));
                     }
-                }
 
-                let can_uninstall = !st.busy && valid_dir.is_some();
-                let uninstall_btn = egui::Button::new(
-                    egui::RichText::new("Ripristina inglese")
-                        .size(13.5)
-                        .color(TEXT_PRIMARY),
-                )
-                .fill(egui::Color32::TRANSPARENT)
-                .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
-                .rounding(egui::Rounding::same(8.0))
-                .min_size(egui::vec2(b2_w, 38.0));
+                    let can_uninstall = !st.busy && valid_dir.is_some();
+                    let uninstall_btn = egui::Button::new(
+                        egui::RichText::new("Ripristina inglese")
+                            .size(13.5)
+                            .color(TEXT_PRIMARY),
+                    )
+                    .fill(egui::Color32::TRANSPARENT)
+                    .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
+                    .rounding(egui::Rounding::same(8.0))
+                    .min_size(egui::vec2(b2_w, 38.0));
 
-                if ui.add_enabled(can_uninstall, uninstall_btn).clicked() {
-                    if let Some(td) = valid_dir {
-                        {
-                            let mut s = self.state.lock().unwrap();
-                            s.busy = true;
-                            s.progress = 0.1;
-                            s.done_ok = None;
-                            s.logs.clear();
+                    if ui.add_enabled(can_uninstall, uninstall_btn).clicked() {
+                        if let Some(td) = valid_dir {
+                            {
+                                let mut s = self.state.lock().unwrap();
+                                s.busy = true;
+                                s.progress = 0.1;
+                                s.done_ok = None;
+                                s.logs.clear();
+                            }
+                            let st_clone = Arc::clone(&self.state);
+                            thread::spawn(move || run_uninstall(td, st_clone));
                         }
-                        let st_clone = Arc::clone(&self.state);
-                        thread::spawn(move || run_uninstall(td, st_clone));
                     }
-                }
-            });
+                },
+            );
 
             if st.busy || !st.status.is_empty() {
                 ui.add_space(14.0);
@@ -659,7 +667,7 @@ fn main() {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([492.0, 355.0])
+            .with_inner_size([492.0, 326.0])
             .with_resizable(false),
         ..Default::default()
     };
