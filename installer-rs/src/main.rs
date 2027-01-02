@@ -20,7 +20,6 @@ const STREAM_BUNDLE_NAME: &str = "wwisedata_windows_assets_all.bundle";
 const BATTLE_BUNDLE_NAME: &str = "wwisedata_windows_battle_assets_all.bundle";
 const REL_DIR: &str = r"ROB RUN_Data\StreamingAssets\aa\StandaloneWindows64";
 
-// Palette: Apple Dark Graphite (60% canvas, 30% surface/content, 10% single primary accent)
 const BG_CANVAS: egui::Color32 = egui::Color32::from_rgb(20, 21, 24);
 const BG_SURFACE: egui::Color32 = egui::Color32::from_rgb(29, 31, 36);
 const BG_INPUT: egui::Color32 = egui::Color32::from_rgb(24, 25, 30);
@@ -323,7 +322,6 @@ fn run_uninstall(target_dir: PathBuf, state: Arc<Mutex<AppState>>) {
 }
 
 fn setup_style(ctx: &egui::Context) {
-    // Load Windows Segoe UI for crisp native typography
     if let Ok(font_bytes) = fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
         let mut fonts = egui::FontDefinitions::default();
         fonts
@@ -343,17 +341,17 @@ fn setup_style(ctx: &egui::Context) {
     visuals.extreme_bg_color = BG_INPUT;
     visuals.faint_bg_color = BG_SURFACE;
     visuals.widgets.noninteractive.bg_fill = BG_SURFACE;
-    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, BORDER_SUBTLE);
-    visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_SUBTLE);
+    visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.noninteractive.rounding = egui::Rounding::same(8.0);
 
     visuals.widgets.inactive.bg_fill = BG_SURFACE;
-    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, BORDER_SUBTLE);
-    visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER_SUBTLE);
+    visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.inactive.rounding = egui::Rounding::same(8.0);
 
     visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(38, 41, 48);
-    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(72, 76, 86));
+    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(72, 76, 86));
     visuals.widgets.hovered.rounding = egui::Rounding::same(8.0);
 
     visuals.widgets.active.bg_fill = egui::Color32::from_rgb(44, 48, 56);
@@ -392,7 +390,6 @@ impl eframe::App for InstallerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let st = self.state.lock().unwrap().clone();
 
-        // Critically damped spring-like smooth progress tracking
         let dt = ctx.input(|i| i.stable_dt).min(0.05);
         let diff = st.progress - self.visual_progress;
         if diff.abs() > 0.001 {
@@ -410,7 +407,9 @@ impl eframe::App for InstallerApp {
             .inner_margin(egui::Margin::same(24.0));
 
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
-            // Header — clean typography, no eyebrow, no interpuncts
+            let content_w = ui.available_width();
+            let gap = ui.spacing().item_spacing.x;
+
             ui.label(
                 egui::RichText::new("ROB RUN in italiano")
                     .size(22.0)
@@ -425,7 +424,6 @@ impl eframe::App for InstallerApp {
             );
             ui.add_space(18.0);
 
-            // Game folder selector
             ui.label(
                 egui::RichText::new("Cartella del gioco")
                     .size(12.5)
@@ -433,14 +431,16 @@ impl eframe::App for InstallerApp {
             );
             ui.add_space(6.0);
             ui.horizontal(|ui| {
+                let browse_w = 84.0_f32;
+                let edit_w = (content_w - browse_w - gap - 20.0).max(100.0);
                 let edit = egui::TextEdit::singleline(&mut self.game_path)
-                    .desired_width(356.0)
+                    .desired_width(edit_w)
                     .margin(egui::Margin::symmetric(10.0, 8.0));
                 ui.add_enabled(!st.busy, edit);
                 if ui
                     .add_enabled(
                         !st.busy,
-                        egui::Button::new("Sfoglia").min_size(egui::vec2(78.0, 32.0)),
+                        egui::Button::new("Sfoglia").min_size(egui::vec2(browse_w, 32.0)),
                     )
                     .clicked()
                 {
@@ -467,13 +467,13 @@ impl eframe::App for InstallerApp {
 
             ui.add_space(16.0);
 
-            // Ruled option list inside one quiet surface
             egui::Frame::none()
                 .fill(BG_SURFACE)
-                .stroke(egui::Stroke::new(1.0, BORDER_SUBTLE))
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
                 .rounding(egui::Rounding::same(10.0))
                 .inner_margin(egui::Margin::symmetric(14.0, 12.0))
                 .show(ui, |ui| {
+                    ui.set_width(content_w - 28.0);
                     ui.horizontal(|ui| {
                         ui.add_enabled(
                             !st.busy,
@@ -509,8 +509,9 @@ impl eframe::App for InstallerApp {
 
             ui.add_space(18.0);
 
-            // Primary action (accent) + Quiet secondary action
             ui.horizontal(|ui| {
+                let b1_w = (content_w - gap) * 0.60;
+                let b2_w = content_w - gap - b1_w;
                 let can_install =
                     !st.busy && valid_dir.is_some() && (self.install_text || self.install_voice);
                 let install_btn = egui::Button::new(
@@ -526,7 +527,7 @@ impl eframe::App for InstallerApp {
                 })
                 .stroke(egui::Stroke::NONE)
                 .rounding(egui::Rounding::same(8.0))
-                .min_size(egui::vec2(266.0, 38.0));
+                .min_size(egui::vec2(b1_w, 38.0));
 
                 if ui.add_enabled(can_install, install_btn).clicked() {
                     if let Some(td) = valid_dir.clone() {
@@ -544,8 +545,6 @@ impl eframe::App for InstallerApp {
                     }
                 }
 
-                ui.add_space(8.0);
-
                 let can_uninstall = !st.busy && valid_dir.is_some();
                 let uninstall_btn = egui::Button::new(
                     egui::RichText::new("Ripristina inglese")
@@ -553,9 +552,9 @@ impl eframe::App for InstallerApp {
                         .color(TEXT_PRIMARY),
                 )
                 .fill(egui::Color32::TRANSPARENT)
-                .stroke(egui::Stroke::new(1.0, BORDER_SUBTLE))
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
                 .rounding(egui::Rounding::same(8.0))
-                .min_size(egui::vec2(168.0, 38.0));
+                .min_size(egui::vec2(b2_w, 38.0));
 
                 if ui.add_enabled(can_uninstall, uninstall_btn).clicked() {
                     if let Some(td) = valid_dir {
@@ -572,7 +571,6 @@ impl eframe::App for InstallerApp {
                 }
             });
 
-            // Smooth progress + progressive disclosure status
             if st.busy || !st.status.is_empty() {
                 ui.add_space(14.0);
                 if st.busy || self.visual_progress > 0.01 {
@@ -612,7 +610,7 @@ impl eframe::App for InstallerApp {
                     ui.add_space(6.0);
                     egui::Frame::none()
                         .fill(BG_INPUT)
-                        .stroke(egui::Stroke::new(1.0, BORDER_SUBTLE))
+                        .stroke(egui::Stroke::new(1.0_f32, BORDER_SUBTLE))
                         .rounding(egui::Rounding::same(6.0))
                         .inner_margin(egui::Margin::same(8.0))
                         .show(ui, |ui| {

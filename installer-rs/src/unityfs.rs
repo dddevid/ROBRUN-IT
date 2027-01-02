@@ -101,7 +101,7 @@ fn unpack_unityfs(bundle: &[u8]) -> Result<(String, String, String, Vec<u8>), St
     }
 
     let blocks_info = decompress_block(blocks_info_comp, uncomp_blocks_info_sz, (flags & 0x3F) as u16)?;
-    let mut bpos = 16; // skip 16-byte uncompressedDataHash
+    let mut bpos = 16;
     let block_count = read_u32_be(&blocks_info, &mut bpos) as usize;
     let mut blocks = Vec::with_capacity(block_count);
     for _ in 0..block_count {
@@ -138,7 +138,7 @@ fn pack_unityfs(
     cab_name: &str,
     cab_bytes: &[u8],
 ) -> Vec<u8> {
-    const CHUNK: usize = 131072; // 128 KB
+    const CHUNK: usize = 131072;
     let mut block_infos: Vec<(u32, u32, u16)> = Vec::new();
     let mut compressed_stream = Vec::new();
 
@@ -153,24 +153,23 @@ fn pack_unityfs(
         }
     }
 
-    // Build blocks_info
     let mut bi = Vec::new();
-    bi.extend_from_slice(&[0u8; 16]); // hash
+    bi.extend_from_slice(&[0u8; 16]);
     bi.extend_from_slice(&(block_infos.len() as u32).to_be_bytes());
     for (u, c, f) in &block_infos {
         bi.extend_from_slice(&u.to_be_bytes());
         bi.extend_from_slice(&c.to_be_bytes());
         bi.extend_from_slice(&f.to_be_bytes());
     }
-    bi.extend_from_slice(&1u32.to_be_bytes()); // 1 dir entry
-    bi.extend_from_slice(&0u64.to_be_bytes()); // offset 0
+    bi.extend_from_slice(&1u32.to_be_bytes());
+    bi.extend_from_slice(&0u64.to_be_bytes());
     bi.extend_from_slice(&(cab_bytes.len() as u64).to_be_bytes());
-    bi.extend_from_slice(&4u32.to_be_bytes()); // flags=4 (serialized file)
+    bi.extend_from_slice(&4u32.to_be_bytes());
     bi.extend_from_slice(cab_name.as_bytes());
     bi.push(0);
 
     let comp_bi = lz4_flex::block::compress(&bi);
-    let flags: u32 = 0x243; // LZ4 + BlocksAndDirectoryCombined + BlocksInfoNeedPaddingAtStart
+    let flags: u32 = 0x243;
 
     let mut hdr = Vec::new();
     hdr.extend_from_slice(b"UnityFS\0");
@@ -180,7 +179,7 @@ fn pack_unityfs(
     hdr.extend_from_slice(version_engine.as_bytes());
     hdr.push(0);
     let size_pos = hdr.len();
-    hdr.extend_from_slice(&0u64.to_be_bytes()); // placeholder total_size
+    hdr.extend_from_slice(&0u64.to_be_bytes());
     hdr.extend_from_slice(&(comp_bi.len() as u32).to_be_bytes());
     hdr.extend_from_slice(&(bi.len() as u32).to_be_bytes());
     hdr.extend_from_slice(&flags.to_be_bytes());
@@ -208,10 +207,9 @@ where
     }
     let data_offset = u64::from_be_bytes(cab[32..40].try_into().unwrap()) as usize;
 
-    // Locate metadata header after 48-byte SF v22 header
     let mut pos = 48;
     let _unity_ver = read_cstr(cab, &mut pos)?;
-    pos += 4; // targetPlatform (i32)
+    pos += 4;
     let enable_tt = cab[pos] != 0;
     pos += 1;
     if enable_tt {
@@ -222,12 +220,12 @@ where
     for _ in 0..type_count {
         let class_id = i32::from_le_bytes(cab[pos..pos + 4].try_into().unwrap());
         pos += 4;
-        pos += 1; // is_stripped
-        pos += 2; // script_type_index
+        pos += 1;
+        pos += 2;
         if class_id == 114 {
-            pos += 16; // script_id hash
+            pos += 16;
         }
-        pos += 16; // old_type_hash
+        pos += 16;
     }
     let obj_count = u32::from_le_bytes(cab[pos..pos + 4].try_into().unwrap()) as usize;
     pos += 4;
