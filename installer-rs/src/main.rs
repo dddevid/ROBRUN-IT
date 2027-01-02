@@ -206,6 +206,19 @@ fn uninstall(target_dir: &Path) -> Result<(), String> {
         println!("[Avviso] Nessun backup (.original_bak) trovato.");
     }
 
+    for audio_bundle in [
+        "wwisedata_windows_assets_all.bundle",
+        "wwisedata_windows_battle_assets_all.bundle",
+    ] {
+        let adest = target_dir.join(audio_bundle);
+        let abak = target_dir.join(format!("{audio_bundle}.original_bak"));
+        if abak.exists() {
+            fs::rename(&abak, &adest)
+                .map_err(|e| format!("Impossibile ripristinare {audio_bundle}: {e}"))?;
+            println!("[Successo] {audio_bundle} originale ripristinato.");
+        }
+    }
+
     if let Some(aa_dir) = target_dir.parent() {
         let catalog = aa_dir.join("catalog.bin");
         let catalog_bak = aa_dir.join("catalog.bin.original_bak");

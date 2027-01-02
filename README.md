@@ -111,6 +111,16 @@ cd installer-rs
 cargo build --release
 ```
 
+## Voiceline doppiate (opzionale)
+
+Se hai dei file `.wav` doppiati in italiano, puoi convertirli in `.wem` Wwise senza installare Audiokinetic Wwise usando `wav2wem.exe` (`pas2k/wav2wem`) e installarli nei bundle audio del gioco con:
+
+```bash
+wav2wem.exe -indir final_it_wav -outdir wem_it
+python tools/patch_audio.py --game "D:\SteamLibrary\steamapps\common\Rob Run" --wems wem_it
+```
+
+Anche i backup audio `.original_bak` vengono ripristinati automaticamente dalla disinstallazione dell'installer.
 ## Crediti
 
 L'idea di sostituire il bundle della lingua viene da [`jiangsk1998/ROBRUN-ZH`](https://github.com/jiangsk1998/ROBRUN-ZH). Qui è stata rifatta per l'italiano, per leggere il formato binario senza TypeTree di Unity `6000.3.29f1` e per patchare `catalog.bin`.
